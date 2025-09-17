@@ -1,0 +1,404 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Zo House – Full Page Prototype</title>
+  <!-- Tailwind CDN for prototyping -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    body { font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, "Apple Color Emoji", "Segoe UI Emoji"; }
+  </style>
+</head>
+<body class="bg-[#FBFAFB] text-[#251F1B]">
+  <div id="root"></div>
+
+  <!-- React & Babel (no build step needed) -->
+  <script src="https://unpkg.com/react@18/umd/react.production.min.js" crossorigin></script>
+  <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js" crossorigin></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+  <script type="text/babel">
+    const { useState, useMemo, useEffect } = React;
+
+    function shouldShowGroupToast(totalRoomsSelected) { return totalRoomsSelected >= 4; }
+    function formatINR(n) { return new Intl.NumberFormat("en-IN").format(n); }
+
+    function Header({ colors }) {
+      return (
+        <div className="border-b" style={{ borderColor: colors.line }}>
+          <div className="max-w-6xl mx-auto px-6 py-3 flex items-center gap-4 text-sm">
+            <div className="font-semibold">🧭 ZOSTEL</div>
+            <div className="ml-auto flex items-center gap-4 text-gray-500">
+              <span>Switch city</span><span>Sign in</span><span>Help</span>
+            </div>
+          </div>
+        </div>
+      );
+    }
+
+    function Row({ label, value, bold=false }) {
+      return (
+        <div className="flex items-center justify-between py-1">
+          <span className={bold ? "font-semibold" : ""}>{label}</span>
+          <span className={bold ? "font-semibold" : ""}>{value}</span>
+        </div>
+      );
+    }
+
+    function Toast({ children, onClose }) {
+      useEffect(() => { const t = setTimeout(() => onClose(), 6000); return () => clearTimeout(t); }, [onClose]);
+      return (
+        <div className="fixed bottom-6 right-6 z-50 w-[380px] rounded-xl shadow-lg border p-4 text-sm bg-white" style={{ borderColor: "#E6E6E6" }}>
+          <div className="flex items-start gap-3">
+            <div className="mt-0.5">💬</div>
+            <div className="flex-1">{children}</div>
+            <button aria-label="close" className="text-gray-500 hover:text-gray-700" onClick={onClose}>×</button>
+          </div>
+        </div>
+      );
+    }
+
+    function ExpandableParagraph({ text, bgColor }) {
+      const [expanded, setExpanded] = useState(false);
+      return (
+        <div className="relative">
+          <p className="text-[14px] leading-6 text-gray-600"
+            style={expanded ? {} : { display: "-webkit-box", WebkitLineClamp: 3, WebkitBoxOrient: "vertical", overflow: "hidden" }}>
+            {text}
+          </p>
+          {!expanded && (
+            <div className="pointer-events-none absolute bottom-6 left-0 h-10 w-full"
+              style={{ background: `linear-gradient(to top, ${bgColor}, ${bgColor}00)` }} />
+          )}
+          <button onClick={() => setExpanded(s => !s)} className="mt-2 underline font-medium text-sm">
+            {expanded ? "View Less" : "View More"}
+          </button>
+        </div>
+      );
+    }
+
+    function InfoKV({ icon, label, value }) {
+      return (
+        <div className="flex items-center gap-3">
+          <div className="text-2xl leading-none">{icon}</div>
+          <div>
+            <div className="text-sm text-gray-500">{label}</div>
+            <div className="text-[20px] leading-8 font-medium">{value}</div>
+          </div>
+        </div>
+      );
+    }
+
+    function RoomCard({ colors, room, selectedQty, onAdd }) {
+      return (
+        <div className="rounded-xl border overflow-hidden bg-white" style={{ borderColor: colors.line }}>
+          <div className="grid grid-cols-12">
+            <div className="col-span-4"><div className="aspect-square w-full bg-gray-200" /></div>
+            <div className="col-span-8 p-4">
+              <div className="flex items-start justify-between gap-4">
+                <div>
+                  <h3 className="text-base font-semibold">{room.name}</h3>
+                  <p className="mt-1 text-sm text-gray-600">{room.desc}</p>
+                  <div className="mt-2 text-xs text-gray-500">Sleeps {room.pax}</div>
+                </div>
+                <div className="text-right">
+                  <div className="text-xs text-gray-500">From</div>
+                  <div className="text-lg font-semibold">₹{formatINR(room.price)}</div>
+                  <div className="text-xs text-gray-500">per night</div>
+                </div>
+              </div>
+              <div className="mt-4 flex items-center justify-between gap-2">
+                <div className="text-sm text-gray-500">{selectedQty > 0 ? `Selected: ${selectedQty}` : ""}</div>
+                <button className="px-4 py-2 rounded-lg text-white font-medium" style={{ backgroundColor: colors.red }} onClick={onAdd}>
+                  {selectedQty > 0 ? "Add one more" : "Select"}
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      );
+    }
+
+    function BookingWidget({ colors, cart, rooms, totals, addRoom, decRoom, removeRoom }) {
+      const hasSelection = Object.keys(cart).length > 0;
+      return (
+        <div className="sticky top-24 rounded-2xl border p-4 shadow-sm" style={{ borderColor: colors.line }}>
+          {!hasSelection ? (
+            <div>
+              <div className="flex items-baseline justify-between">
+                <div>
+                  <div className="text-xs text-gray-500">From</div>
+                  <div className="text-2xl font-semibold">₹1,599</div>
+                  <div className="text-xs text-gray-500">/ night</div>
+                </div>
+                <div className="text-sm text-gray-600 text-right">
+                  <div>Check-in</div><div className="text-xs">17 Sep → 18 Sep</div>
+                </div>
+              </div>
+              <div className="mt-4 rounded-md px-3 py-2 text-sm" style={{ background: "#F7F7F8" }}>
+                Booking for a big group or full villa? <button className="underline">Reach out to us</button>
+              </div>
+              <button className="mt-4 w-full px-5 py-3 rounded-lg font-semibold text-white" style={{ backgroundColor: colors.red }}>
+                Select a room to continue
+              </button>
+            </div>
+          ) : (
+            <div>
+              <div className="flex items-baseline justify-between">
+                <div>
+                  <div className="text-xs text-gray-500">Booking Summary</div>
+                  <div className="text-2xl font-semibold">₹{formatINR(totals.grand)}</div>
+                </div>
+                <div className="text-right text-sm text-gray-600">
+                  <div>1 night</div><div className="text-xs">Starting Wed 17 Sep, 2025</div>
+                </div>
+              </div>
+              <div className="mt-3 space-y-2">
+                {Object.entries(cart).map(([id, qty]) => {
+                  const r = rooms.find(x => x.id === id);
+                  return (
+                    <div key={id} className="flex items-center justify-between text-sm">
+                      <div className="flex-1 pr-2 truncate">{r.name} × {qty}</div>
+                      <div className="flex items-center gap-2">
+                        <button className="px-2 py-1 rounded border" style={{ borderColor: colors.line }} onClick={() => decRoom(id)}>−</button>
+                        <button className="px-2 py-1 rounded border" style={{ borderColor: colors.line }} onClick={() => addRoom(id)}>+</button>
+                        <button className="text-gray-500" onClick={() => removeRoom(id)} aria-label="remove">🗑️</button>
+                        <div className="w-16 text-right">₹{formatINR(r.price * qty)}</div>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+              <div className="mt-3 border-t pt-3 text-sm" style={{ borderColor: colors.line }}>
+                <Row label="Room price" value={`₹${formatINR(totals.subtotal)}`} />
+                <Row label="Tax" value={`₹${formatINR(totals.tax)}`} />
+                <Row label="Grand Total" value={`₹${formatINR(totals.grand)}`} bold />
+                <div className="mt-2 rounded-md bg-gray-50 px-3 py-2 text-sm">
+                  Payable Now <span className="font-semibold">₹{formatINR(totals.payableNow)}</span>
+                </div>
+              </div>
+              <div className="my-4 border-t pt-3 flex items-center justify-between gap-3 text-sm" style={{ borderColor: colors.line }}>
+                <span>Need multiple rooms or the entire villa?</span>
+                <button className="px-3 py-2 rounded-md border text-sm" style={{ borderColor: colors.line }}>Reach out to us</button>
+              </div>
+              <button className="w-full px-5 py-3 rounded-lg font-semibold text-white" style={{ backgroundColor: colors.red }}>
+                Book Now
+              </button>
+            </div>
+          )}
+        </div>
+      );
+    }
+
+    function AboutAndKnow({ colors }) {
+      const aboutText =
+        "Step into a sanctuary for life design at Zo House Whitefield, your portal to Zo World; uniquely nestled in a tranquil haven that feels worlds away from the city bustle, yet thrives in the heart of Whitefield, Bengaluru.";
+      return (
+        <div className="grid grid-cols-12 gap-12 mt-8">
+          <div className="col-span-8">
+            <section className="pb-8 border-b" style={{ borderColor: colors.line }}>
+              <h2 className="text-[24px] leading-[28px] font-extrabold tracking-tight">About</h2>
+              <div className="mt-2"><ExpandableParagraph text={aboutText} bgColor={colors.bg} /></div>
+            </section>
+            <section className="pt-8 pb-8 border-b" style={{ borderColor: colors.line }}>
+              <h3 className="text-[24px] leading-[28px] font-extrabold tracking-tight">Know Before You Go</h3>
+              <div className="mt-8 grid grid-cols-12 gap-y-12">
+                <div className="col-span-6 space-y-10">
+                  <InfoKV icon="👥" label="Group Size" value="Max 8 per group" />
+                  <InfoKV icon="👋" label="Check out" value="10:00 AM" />
+                </div>
+                <div className="col-span-6"><InfoKV icon="🥳" label="Check-in" value="01:00 PM" /></div>
+              </div>
+              <div className="mt-8 border rounded-lg px-4 py-3 flex items-center justify-between" style={{ borderColor: colors.line }}>
+                <div>
+                  <div className="text-sm text-gray-500">Group / Full-Villa Booking</div>
+                  <div className="text-xs text-gray-500">Tailored plan • Best package rates • Concierge support</div>
+                </div>
+                <button className="underline text-sm">Reach out to us</button>
+              </div>
+            </section>
+          </div>
+          <div className="col-span-4">
+            <div className="rounded-xl border p-4" style={{ borderColor: colors.line }}>
+              <div className="flex flex-col gap-3">
+                <button className="px-5 py-3 rounded-lg font-semibold text-white" style={{ backgroundColor: colors.red }}>Select Rooms</button>
+                <button className="px-4 py-2 rounded-lg font-medium border" style={{ borderColor: colors.red, color: colors.red }}>Request Entire Villa</button>
+              </div>
+              <div className="mt-2 text-sm text-gray-600">
+                Planning to book entire property? <button className="underline">Reach out to us</button>.
+              </div>
+            </div>
+          </div>
+        </div>
+      );
+    }
+
+    function NearbyBlocks({ colors }) {
+      return (
+        <section className="pt-10">
+          <h3 className="text-[24px] leading-[28px] font-extrabold tracking-tight mb-4">Stays near Bangalore</h3>
+          <div className="grid grid-cols-3 gap-4">{[1,2,3].map(i => (
+            <div key={i} className="rounded-xl overflow-hidden border" style={{ borderColor: colors.line }}>
+              <div className="h-28 bg-gray-200" /><div className="p-3 text-sm">Sample Stay {i}</div>
+            </div>
+          ))}</div>
+          <h3 className="text-[24px] leading-[28px] font-extrabold tracking-tight my-4">Trips near Bangalore</h3>
+          <div className="grid grid-cols-2 gap-4">{[1,2].map(i => (
+            <div key={i} className="rounded-xl overflow-hidden border" style={{ borderColor: colors.line }}>
+              <div className="h-40 bg-gray-200" /><div className="p-3 text-sm">Experience {i}</div>
+            </div>
+          ))}</div>
+        </section>
+      );
+    }
+
+    function ContactPolicies({ colors }) {
+      function Accordion({ title }) {
+        const [open, setOpen] = useState(false);
+        return (
+          <div className="rounded-lg border" style={{ borderColor: colors.line }}>
+            <button className="w-full text-left px-4 py-3 flex items-center justify-between" onClick={() => setOpen(o => !o)}>
+              <span className="font-medium">{title}</span><span className="text-gray-500">{open ? "−" : "+"}</span>
+            </button>
+            {open && <div className="px-4 pb-4 text-sm text-gray-600">Policy details placeholder. Replace with actual content.</div>}
+          </div>
+        );
+      }
+      return (
+        <section className="pt-10">
+          <div className="flex items-center gap-3">
+            <button className="px-4 py-2 rounded-md border text-sm" style={{ borderColor: colors.line }}>Call Zo House Bangalore (Whitefield)</button>
+            <button className="px-4 py-2 rounded-md border text-sm" style={{ borderColor: colors.line }}>WhatsApp Us</button>
+          </div>
+          <div className="mt-6 space-y-3">
+            <Accordion title="Cancellation Policy" />
+            <Accordion title="Property Policy" />
+          </div>
+        </section>
+      );
+    }
+
+    function Footer({ colors }) {
+      return (
+        <footer className="mt-16 border-t" style={{ borderColor: colors.line }}>
+          <div className="max-w-6xl mx-auto px-6 py-10 grid grid-cols-12 gap-8">
+            <div className="col-span-6">
+              <div className="rounded-xl border p-4" style={{ borderColor: colors.line }}>
+                <div className="text-lg font-semibold mb-2">Download Zostel App</div>
+                <ul className="text-sm text-gray-700 list-disc pl-5 space-y-1">
+                  <li>Get a seamless experience during your trip</li>
+                  <li>Explore things nearby with Local Maps</li>
+                  <li>Get event updates & connect with Zostelers</li>
+                  <li>Complete quests, earn $Zo</li>
+                </ul>
+                <div className="mt-3 h-24 w-24 bg-gray-200 rounded" />
+              </div>
+            </div>
+            <div className="col-span-3 text-sm text-gray-700">
+              <div className="font-semibold mb-2">Zo World</div>
+              <div className="space-y-1"><div>Zostel</div><div>Zostel Plus</div><div>Zostel Homes</div><div>Zo Houses</div><div>Zo Trips</div></div>
+            </div>
+            <div className="col-span-3 text-sm text-gray-700">
+              <div className="font-semibold mb-2">Zostel</div>
+              <div className="space-y-1"><div>Destinations</div><div>Franchise</div><div>About Us</div><div>Contact Us</div><div>Blog</div><div>Career</div><div>Merchandise</div></div>
+            </div>
+          </div>
+          <div className="text-center text-xs text-gray-500 pb-6">© Zostel 2025. All rights reserved.</div>
+        </footer>
+      );
+    }
+
+    function App() {
+      const colors = useMemo(() => ({
+        red: "#DF614A", redHover: "#DC563C", bg: "#FBFAFB", text: "#251F1B",
+        textMuted: "#6F6A6B", line: "#E6E6E6", infoBar: "#F2F2F3",
+      }), []);
+
+      const rooms = [
+        { id: "dorm8",  name: "Guitar Den (Superior 8 Bed Mixed Dorm)", desc: "A bright, cozy dorm for builders. Personal lockers and reading lights, minutes from the city hustle.", price: 1599, pax: 1 },
+        { id: "dorm6",  name: "CCO (Superior 6 Bed Mixed Dorm)", desc: "Laid-back and well-lit dorm with privacy curtains, smart keyless entry and attached bath.", price: 1799, pax: 1 },
+        { id: "satoshi",name: "Satoshi (Superior Room with Shared Balcony)", desc: "Premium private stay with shared balcony, high-speed Wi-Fi and a dedicated workspace.", price: 4499, pax: 2 },
+        { id: "punk",   name: "Punk Room (Superior Deluxe Room with Shared Balcony)", desc: "A playful, design-forward room for founders. Balcony access and city views.", price: 4499, pax: 2 },
+        { id: "bored",  name: "Bored Room (Superior Deluxe Room with Private Balcony)", desc: "Spacious suite with dedicated desk and private balcony for sunset wind-downs.", price: 5499, pax: 2 },
+        { id: "721a",   name: "721A (Premium Room with Private Balcony)", desc: "Premium room with skyline views and sleek bath; ideal for deep work & long stays.", price: 6499, pax: 2 },
+      ];
+
+      const [cart, setCart] = useState({});
+      const totals = useMemo(() => {
+        const subtotal = Object.entries(cart).reduce((sum, [id, qty]) => {
+          const r = rooms.find(x => x.id === id);
+          return r ? sum + r.price * qty : sum;
+        }, 0);
+        const tax = Math.round(subtotal * 0.12);
+        const grand = subtotal + tax;
+        const payableNow = Math.round(grand / 2);
+        const totalRooms = Object.values(cart).reduce((a,b) => a + b, 0);
+        return { subtotal, tax, grand, payableNow, totalRooms };
+      }, [cart]);
+
+      const [showToast, setShowToast] = useState(false);
+      useEffect(() => { if (shouldShowGroupToast(totals.totalRooms)) setShowToast(true); }, [totals.totalRooms]);
+
+      function addRoom(id) { setCart(c => ({ ...c, [id]: (c[id] || 0) + 1 })); }
+      function decRoom(id) {
+        setCart(c => { const n = { ...c }; if (!n[id]) return n; n[id] = n[id]-1; if (n[id] <= 0) delete n[id]; return n; });
+      }
+      function removeRoom(id) { setCart(c => { const n = { ...c }; delete n[id]; return n; }); }
+
+      return (
+        <div className="min-h-screen" style={{ backgroundColor: colors.bg, color: colors.text }}>
+          <Header colors={colors} />
+          <div className="max-w-6xl mx-auto px-6 py-6">
+            <h1 className="text-[32px] leading-[36px] font-extrabold tracking-tight mb-4">Zo House Bangalore (Whitefield)</h1>
+            <div className="grid grid-cols-12 gap-6">
+              <div className="col-span-8">
+                <div className="grid grid-cols-12 gap-4">
+                  <div className="col-span-12 h-56 rounded-xl bg-gray-200 overflow-hidden" />
+                  <div className="col-span-4 h-40 rounded-xl bg-gray-200" />
+                  <div className="col-span-4 h-40 rounded-xl bg-gray-200" />
+                  <div className="col-span-4 h-40 rounded-xl bg-gray-200" />
+                </div>
+              </div>
+              <div className="col-span-4">
+                <BookingWidget colors={colors} cart={cart} rooms={rooms} totals={totals} addRoom={addRoom} decRoom={decRoom} removeRoom={removeRoom} />
+              </div>
+            </div>
+            <AboutAndKnow colors={colors} />
+            <section className="pt-8">
+              <h3 className="text-[24px] leading-[28px] font-extrabold tracking-tight mb-4">Select Room</h3>
+              <div className="mb-4 flex items-center gap-3">
+                <div className="rounded-full border px-4 py-2 text-sm" style={{ borderColor: "#E6E6E6" }}>Check-in 17 Sep → Check-out 18 Sep</div>
+                <div className="ml-auto flex items-center gap-2 text-sm"><span className="text-gray-500">Sort</span><span className="text-gray-500">Filter</span></div>
+              </div>
+              <div className="grid grid-cols-12 gap-6">
+                <div className="col-span-8 space-y-4">
+                  {rooms.map(r => (<RoomCard key={r.id} colors={colors} room={r} selectedQty={cart[r.id] || 0} onAdd={() => addRoom(r.id)} />))}
+                </div>
+                <div className="col-span-4">
+                  <div className="sticky top-24">
+                    <BookingWidget colors={colors} cart={cart} rooms={rooms} totals={totals} addRoom={addRoom} decRoom={decRoom} removeRoom={removeRoom} />
+                  </div>
+                </div>
+              </div>
+            </section>
+            <NearbyBlocks colors={colors} />
+            <section className="pt-10"><h3 className="text-[24px] leading-[28px] font-extrabold tracking-tight mb-4">Location</h3>
+              <div className="text-sm text-gray-600 mb-3">4CHB Outer Circle, Dodsworth Layout, Whitefield, Bengaluru, Karnataka 560066</div>
+              <div className="rounded-xl overflow-hidden border" style={{ borderColor: "#E6E6E6" }}>
+                <div className="h-56 bg-gray-200" /><div className="px-3 py-2 text-sm text-gray-600 border-t" style={{ borderColor: "#E6E6E6" }}>How to Reach ▾</div>
+              </div>
+            </section>
+            <ContactPolicies colors={colors} />
+          </div>
+          <Footer colors={colors} />
+          {showToast && (<Toast onClose={() => setShowToast(false)}>Planning to book the entire property? <button className="underline">Reach out to us</button>.</Toast>)}
+        </div>
+      );
+    }
+
+    const root = ReactDOM.createRoot(document.getElementById("root"));
+    root.render(<App />);
+  </script>
+</body>
+</html>
